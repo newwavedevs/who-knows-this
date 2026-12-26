@@ -201,6 +201,17 @@ class Kinds(unittest.TestCase):
         r.commit("Ann", "2026-06-04", {}, move=[("s/c.py", "t/d.py")])
         self.assertEqual(r.check()[0], [])
 
+    def test_a_name_that_was_used_before_keeps_the_second_person(self):
+        r = Repo()
+        r.commit("Ann", "2026-05-01", {"s/u.py": "old\nfile\nhere", "s/a.py": "\n".join("line %d" % i for i in range(30))})
+        r.commit("Bob", "2026-05-02", {"s/o.py": "x"})
+        r.commit("Ann", "2026-05-03", {}, move=[("s/u.py", "s/z.py")])
+        r.git("checkout", "-q", "-b", "f")
+        r.commit("Ann", "2026-06-01", {"s/a.py": "ann"})
+        r.commit("Ann", "2026-06-02", {}, move=[("s/a.py", "s/u.py")])
+        r.commit("Bob", "2026-06-03", {"s/u.py": "bob"})
+        self.assertEqual(r.check()[0], [])
+
     def test_a_slow_clock_does_not_lose_an_edit(self):
         r = Repo()
         r.commit("Ann", "2026-05-01", {"s/a.py": "a\nb\nc\nd"})
