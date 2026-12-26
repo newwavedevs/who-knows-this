@@ -248,7 +248,7 @@ def review(model, changes, writers, min_changes):
         total = sum(history.values())
         if total < min_changes or len(here) > 1:
             continue
-        mine = (writers.get(new or at, set()) | writers.get(at, set())) or everybody
+        mine = (writers.get(follow(model["files"], model["moved"], new or at), set()) | writers.get(at, set())) or everybody
         row = {"path": new or path, "total": total, "next": neighbour(model, path, mine)}
         if not here:
             who = max(sorted(history), key=lambda p: history[p])
@@ -319,8 +319,13 @@ def render(rows, seen, people, away_days, names=True, credit=True):
 
 
 def git(*args, **where):
-    # In a job container the checkout belongs to another user. On somebody's own machine git keeps its ownership check.
-    trust = ["-c", "safe.directory=" + os.getcwd()] if os.environ.get("GITHUB_ACTIONS") else []
+    # In a job container the checkout belongs to another user. Naming the .git folder tells git that we mean it, and
+    # unlike "-c safe.directory" it also works before git 2.38. On somebody's own machine git keeps its ownership check.
+    here = os.path.abspath(where.get("cwd") or os.getcwd())
+    trust = []
+    if os.environ.get("GITHUB_ACTIONS"):
+        own = os.path.join(here, ".git")
+        trust = ["--git-dir=" + own, "--work-tree=" + here] if os.path.isdir(own) else ["-c", "safe.directory=" + here]
     cmd = ["git"] + trust + ["-c", "core.quotePath=true"] + list(args)
     try:
         done = subprocess.run(cmd, cwd=where.get("cwd"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
