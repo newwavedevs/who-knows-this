@@ -1,0 +1,30 @@
+name: Who Knows This
+description: Shows which files in a pull request rest on one active person or on nobody, and who could read them next.
+author: New Wave Devs
+branding:
+  icon: users
+  color: yellow
+inputs:
+  away-days:
+    description: People with no commits for this many days count as gone.
+    default: "180"
+  min-changes:
+    description: Ignore files that were changed fewer times than this.
+    default: "3"
+  names:
+    description: Set to "false" to leave people's names out of the comment.
+    default: "true"
+  credit:
+    description: Set to "false" to leave the "Made by" link out of the comment.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        INPUT_AWAY_DAYS: ${{ inputs.away-days }}
+        INPUT_MIN_CHANGES: ${{ inputs.min-changes }}
+        INPUT_NAMES: ${{ inputs.names }}
+        INPUT_CREDIT: ${{ inputs.credit }}
+        INPUT_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/who_knows.py"
